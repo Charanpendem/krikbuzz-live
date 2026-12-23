@@ -1,5 +1,7 @@
 # Krikbuzz Live
 
+[Open the live match](https://krikbuzz-live.charanpendem.workers.dev/) · [Check health](https://krikbuzz-live.charanpendem.workers.dev/api/health) · [View AI status](https://krikbuzz-live.charanpendem.workers.dev/api/status)
+
 A mobile-first, simulated India–Australia T20 that starts with the server. Anyone can watch without an account. Fans can pick an over, compare results and chat.
 
 **Try Match Rewind.** Select a delivery or drag the timeline. The score, batters and bowler roll back together. Select **Ask at this ball** to query only the evidence available at that moment. New balls keep arriving in the background. The counter on **Back to live** tells you how many. After a reconnect the app totals the runs and wickets you missed.
@@ -7,6 +9,16 @@ A mobile-first, simulated India–Australia T20 that starts with the server. Any
 ![Krikbuzz Live during a simulated chase](docs/match-centre.jpg)
 
 [Setup and deployment](DEPLOY.md) · [Design and trade-offs](ARCHITECTURE.md) · [Walkthrough](WALKTHROUGH.md) · [Test evidence](TESTING.md)
+
+## Cloudflare Free deployment
+
+See the [Cloudflare walkthrough](edge/README.md) for the Worker, SQLite-backed Durable Object, Workers AI and public verification commands. It uses the same simulator, authentication, prediction rules and API as the Node server. It runs independently of Docker and needs no third-party LLM API key. The two-hub Redis setup and environment variable instructions below apply to Node. Both targets fall back to verified local text if AI is unavailable.
+
+### Public WebSocket test
+
+On 23 December 2026, a run from one Windows machine against the deployed Worker received **600 of 600** live ball messages across 60 simultaneous WebSocket connections. Deliveries 65–74 had a 295 ms p95 and a 460 ms maximum observed delay. The longest interval was 2,401 ms. The reconnect check verified ordered replay followed by live traffic. This sample predates the AI retry update. It covers one network and one run. One-way measurements depend on clock synchronization.
+
+To repeat the test on this deployment, run `node scripts/load.js https://krikbuzz-live.charanpendem.workers.dev 60 10` from the project root.
 
 ## Run from a fresh clone
 
@@ -74,7 +86,9 @@ Extra routes include `GET /api/status`, `GET /api/auth/me`, `POST /api/auth/logo
 | Use | What the tool does | Verification |
 |---|---|---|
 | Development | OpenAI Codex generated the implementation, tests, documentation and deployment configuration with the project brief. The stadium artwork is AI-generated. | Review all changes, run the suite and complete the walkthrough before submission. Record subsequent assistance here. |
-| Commentary | An OpenAI-compatible model selects one of three one-line renderings constructed only from this delivery. | An allowed key is required. A stored local line is ready on every ball, even during provider failures. |
+| Cloudflare port | OpenAI Codex adapted storage, Workers AI, WebSockets, notifications and the Windows deployment path. | The local emulator exercises 60 clients, ordered recovery, restart, chat and auth. Verify real inference, notifications, timing and capacity after deployment. |
+| AI recovery | OpenAI Codex added a second Workers AI model and sanitized failure categories after a production status check showed a failure. | Test doubles exercise capacity errors, timeouts, invalid output and quota limits. Inspect the deployed status and the source of actual answers separately. |
+| Commentary | A configured model selects one of three one-line renderings constructed only from this delivery. | An allowed key is required. A stored local line is ready on every ball, even during provider failures. |
 | Ask | A parser permits supported questions. The model decides whether to include a related recorded fact. | The server renders the answer from recomputed statistics. No model-generated number is displayed. |
 | Chat | A lexical pass blocks explicit abuse, then the model classifies remaining text. | A blocked message is never stored or sent. Provider outages use the weaker lexical filter. |
 | Innings | The model drops one of four candidate facts to produce three highlights. | Candidates use stored totals, boundaries, wicket and over data. Three local highlights are immediately available. |

@@ -22,3 +22,7 @@ jobs:
       - run: npm run check
         env:
           REDIS_URL: redis://127.0.0.1:6379
+      - run: npm ci --prefix edge
+      - run: npm test --prefix edge
+        env:
+          WRANGLER_SEND_METRICS: 'false'

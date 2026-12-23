@@ -1,3 +1,4 @@
+import { subscriptions } from './subscription.js'
 import * as webpush from 'web-push'
 import { requireThat } from './store.js'
 
@@ -27,36 +28,7 @@ export function pushService(store) {
       subscribe: () => requireThat(false, 503, 'Push disabled.'),
     }
   }
-  function subscribe(sub, remove) {
-    let url
-    try {
-      url = new URL(sub.endpoint)
-    } catch {}
-    requireThat(
-      url &&
-        url.protocol === 'https:' &&
-        !url.username &&
-        !url.password &&
-        !url.port &&
-        url.href.length < 2048 &&
-        /^(?:fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/.test(
-          url.hostname
-        ),
-      400,
-      'Unknown push service.'
-    )
-    if (remove) store.run('DELETE FROM push WHERE endpoint=?', url.href)
-    else {
-      requireThat(
-        /^[\w-]{87}$/.test(sub.keys?.p256dh ?? '') && /^[\w-]{22}$/.test(sub.keys?.auth ?? ''),
-        400,
-        'Invalid push keys.'
-      )
-      const value = { endpoint: url.href, keys: sub.keys }
-      store.run('INSERT OR REPLACE INTO push VALUES(?,?)', url.href, JSON.stringify(value))
-    }
-    return { ok: true }
-  }
+  const subscribe = subscriptions(store)
   async function notify(b) {
     const payload = JSON.stringify({
       title: 'Wicket! ' + b.team + ' ' + b.score.runs + '/' + b.score.wickets,

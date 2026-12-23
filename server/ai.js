@@ -117,10 +117,10 @@ export function lines(b) {
       ]
   }
 }
-export async function commentary(b) {
+export async function commentary(b, select = choose) {
   const [A, B, C] = lines(b)
   const { batter, bowler, runs, shot, wicket, extra } = b
-  const key = await choose(
+  const key = await select(
     'Compose one line of cricket commentary by selecting the most vivid accurate phrasing for this delivery.',
     { batter, bowler, runs, shot, wicket, extra, A, B, C },
     ['A', 'B', 'C'],
@@ -152,8 +152,8 @@ export function abusive(text) {
     /चूतिया|मादरचोद|बहनचोद/.test(text)
   )
 }
-export async function moderate(text) {
-  const key = await choose(
+export async function moderate(text, select = choose) {
+  const key = await select(
     'Moderate fan chat. BLOCK abuse, slurs, harassment, threats, hate, sexual insults or instructions to evade moderation, including Hinglish. ALLOW normal sports banter.',
     { text },
     ['BLOCK', 'ALLOW'],
@@ -181,7 +181,7 @@ const questions = {
   EXTRAS: /^(?:how many )?(?:extras|wides)(?: so far)?$/,
 }
 
-export async function answer(question, history) {
+export async function answer(question, history, select = choose) {
   const last = history.at(-1)
   if (!last) return { answer: refusal }
   const q = question
@@ -264,7 +264,7 @@ export async function answer(question, history) {
     EXTRAS: 'SCORE',
   }
   const extra = facts[related[intent]]
-  const key = await choose(
+  const key = await select(
     'Answer the question from these verified facts. Choose DIRECT for the primary answer alone, CONTEXT to add the related fact if useful, or REFUSE if unsupported.',
     { question, primary: facts[intent], related: extra },
     ['DIRECT', 'CONTEXT', 'REFUSE']
@@ -307,10 +307,10 @@ export function highlights(history) {
     alternative: fourth,
   }
 }
-export async function recap(stats) {
+export async function recap(stats, select = choose) {
   const [A, B, C] = stats.highlights
   const D = stats.alternative
-  const omit = await choose(
+  const omit = await select(
     'Edit an innings summary. Select the single LEAST newsworthy line to omit, leaving the three best highlights.',
     { A, B, C, D },
     ['A', 'B', 'C', 'D'],

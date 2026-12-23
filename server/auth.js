@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { requireThat } from './store.js'
+import { requireThat } from './match-store.js'
 
 const digest = (value) => createHash('sha256').update(value).digest('hex')
 const derive = promisify(scrypt)
@@ -29,10 +29,10 @@ export function limiter(count, windowMs) {
     requireThat(++slot.n <= count, 429, 'Too many requests. Try again shortly.')
   }
 }
-export async function auth(store) {
+export async function auth(store, config = process.env) {
   const { one, run } = store
-  const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase()
-  const pass = process.env.ADMIN_PASSWORD
+  const admin = config.ADMIN_EMAIL?.trim().toLowerCase()
+  const pass = config.ADMIN_PASSWORD
   if (admin || pass) {
     requireThat(
       admin && pass?.length >= 16 && pass.length <= 128,
@@ -45,14 +45,18 @@ export async function auth(store) {
       500,
       'Admin address belongs to an existing fan. Use a new address.'
     )
-    if (record && record.hash !== (await hashPassword(pass, record.hash.split(':')[0])))
-      run('DELETE FROM sessions WHERE userId=?', record.id)
-    run(
-      `INSERT INTO users(name,email,hash,role) VALUES('Match admin',?,?,'admin')
-      ON CONFLICT(email) DO UPDATE SET hash=excluded.hash WHERE users.role='admin'`,
-      admin,
-      await hashPassword(pass)
-    )
+    if (!record || record.hash !== (await hashPassword(pass, record.hash.split(':')[0]))) {
+      const hash = await hashPassword(pass)
+      store.atomic(() => {
+        if (record) run('DELETE FROM sessions WHERE userId=?', record.id)
+        run(
+          `INSERT INTO users(name,email,hash,role) VALUES('Match admin',?,?,'admin')
+          ON CONFLICT(email) DO UPDATE SET hash=excluded.hash WHERE users.role='admin'`,
+          admin,
+          hash
+        )
+      })
+    }
   }
   // Rotating or removing the bootstrap account must also invalidate its access.
   run(

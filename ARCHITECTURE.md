@@ -2,6 +2,12 @@
 
 The demo is one permanent stream named `demo`. A `round` is one complete India–Australia T20. Reusing the stream keeps old reconnect cursors valid when a new game begins.
 
+## Cloudflare deployment
+
+A Worker serves the web client and forwards the API and sockets to a single SQLite-backed Durable Object for `demo`. Durable alarms run the simulator without viewers. The Node and edge servers share `server/routes.js`, `server/match-store.js`, the game engine and the AI guardrails. The edge store groups events by round and replays by sequence. A failed socket resumes from its own cursor. The model chooses keys only. See [deployment, quotas and failure modes](edge/README.md). This deployment uses one writer and one fan-out object. At 100,000 fans, shard connections among multiple relay objects and keep the writer authoritative. Bound replay and push work separately.
+
+## Node and Docker deployment
+
 ```mermaid
 flowchart TD
   Fan["Mobile PWA"] -->|HTTP and WebSocket| Edge["Host TLS or Nginx"]

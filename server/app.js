@@ -3,10 +3,10 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { extname } from 'node:path'
 import { once } from 'node:events'
 import { openStore, requireThat } from './store.js'
-import { nextPrediction } from '../public/cricket.js'
-import { auth, limiter, clean } from './auth.js'
-import { hub, cursor } from './hub.js'
-import { aiStatus, answer, commentary, moderate, recap, abusive } from './ai.js'
+import { routes } from './routes.js'
+import { auth } from './auth.js'
+import { hub } from './hub.js'
+import { aiStatus, commentary, recap } from './ai.js'
 import { pushService } from './push.js'
 
 const mime = {
@@ -79,9 +79,6 @@ export async function createApp({
   const store = openStore(dir)
   const accounts = await auth(store)
   const push = pushService(store)
-  const loginLimit = limiter(40, 60000),
-    askLimit = limiter(45, 60000),
-    pushLimit = limiter(30, 60000)
   const server = http.createServer(route)
   const live = hub(server, store, redisUrl)
   let stopped = false
@@ -128,6 +125,7 @@ export async function createApp({
   if (auto) scheduled()
   const timer = auto ? setInterval(scheduled, 80) : null
 
+  const api = routes({ store, accounts, live, play, push, auto, aiStatus })
   async function route(req, res) {
     const send = (obj, status = 200) => {
       res.statusCode = status
@@ -146,7 +144,6 @@ export async function createApp({
       const path = url.pathname === '/' ? '/index.html' : url.pathname
       const method = req.method
       const get = method === 'GET' || method === 'HEAD'
-      const post = method === 'POST'
       if (get && assets.has(path)) {
         res.setHeader('Content-Type', mime[extname(path)])
         res.setHeader('Cache-Control', 'no-cache')
@@ -156,110 +153,14 @@ export async function createApp({
         process.env.RENDER === 'true'
           ? req.headers['x-forwarded-for']?.split(',').at(-1).trim() || req.socket.remoteAddress
           : req.socket.remoteAddress
-      if (get && path === '/api/health') {
-        const last = store.last()
-        requireThat(
-          !auto || (last && Date.now() - last.createdAt < 10000),
-          503,
-          'Simulator stalled.'
-        )
-        return send({ status: 'ok' })
-      }
-      if (get && path === '/api/status')
-        return send({ ai: aiStatus(), redis: live.status(), push: !!push.key, seq: store.head() })
-      if (post && ['/api/auth/signup', '/api/auth/login'].includes(path)) {
-        loginLimit(ip)
-        const data = await body(req)
-        if (path.endsWith('signup'))
-          requireThat(!abusive(clean(data.name, 40)), 422, 'Choose a different display name.')
-        return send(await accounts.login(data, path.endsWith('signup')))
-      }
-      if (post && path === '/api/auth/logout') return send(accounts.logout(req))
-      if (get && path === '/api/auth/me') return send({ user: accounts.user(req) })
-      if (get && path === '/api/matches') {
-        const last = store.last()
-        return send({
-          matches: [
-            {
-              id: 'demo',
-              teams: ['India', 'Australia'],
-              status: 'live',
-              format: 'T20',
-              round: last?.round ?? 1,
-              innings: last?.innings ?? 1,
-              over: last?.over ?? 1,
-              seq: last?.seq ?? 0,
-              score: last?.score ?? null,
-              nextPrediction: nextPrediction(last),
-            },
-          ],
-        })
-      }
-      const route = /^\/api\/matches\/demo\/([a-z-]+)$/.exec(path)?.[1]
-      if (get && route === 'state')
-        return send({ ...store.snapshot(), pushKey: push.key, ai: aiStatus() })
-      if (get && route === 'balls') return await streamBalls(res, store, cursor(url))
-      if (get && route === 'leaderboard') return send({ leaderboard: store.top() })
-      if (get && route === 'chat') return send({ chat: store.chats() })
-      if (get && route === 'predictions')
-        return send({
-          predictions: store.myPicks(accounts.user(req).id),
-          nextPrediction: nextPrediction(store.last()),
-        })
-      if (post && route === 'predictions') {
-        const fan = accounts.user(req)
-        const pick = store.predict(fan.id, await body(req))
-        live.publish({ type: 'leaderboard', leaderboard: store.top() })
-        return send(pick)
-      }
-      if (post && route === 'chat') {
-        const fan = accounts.user(req)
-        const text = clean((await body(req)).text, 280)
-        requireThat(!abusive(text), 422, 'Please keep the chat respectful.')
-        const release = store.reserveChat(fan.id)
-        const source = await moderate(text)
-        if (source === 'blocked') {
-          release()
-          return send({ error: 'Please keep the chat respectful.' }, 422)
-        }
-        const createdAt = Date.now()
-        const { lastInsertRowid: id } = store.run(
-          'INSERT INTO chat(userId,text,createdAt,source) VALUES(?,?,?,?)',
-          fan.id,
-          text,
-          createdAt,
-          source
-        )
-        const msg = { type: 'chat', id, userId: fan.id, name: fan.name, text, createdAt, source }
-        live.publish(msg)
-        return send(msg)
-      }
-      if (post && route === 'ask') {
-        askLimit(ip)
-        const data = await body(req)
-        const question = clean(data.question, 250)
-        if (data.atSeq !== undefined) {
-          requireThat(Number.isSafeInteger(data.atSeq) && data.atSeq > 0, 400, 'Invalid delivery.')
-          const row = store.one('SELECT round FROM balls WHERE seq=?', data.atSeq)
-          requireThat(row, 404, 'This delivery was not recorded.')
-          return send(
-            await answer(
-              question,
-              store.history(row.round).filter((b) => b.seq <= data.atSeq)
-            )
-          )
-        }
-        return send(await answer(question, store.history()))
-      }
-      if (post && route === 'simulate') {
-        requireThat(accounts.user(req).role === 'admin', 403, 'Admin role required.')
-        return send(play(true))
-      }
-      if ((post || method === 'DELETE') && route === 'push') {
-        pushLimit(ip)
-        return send(push.subscribe(await body(req), !post))
-      }
-      send({ error: 'Not found.' }, 404)
+      return await api({
+        req,
+        ip,
+        url,
+        body,
+        send,
+        streamBalls: (since) => streamBalls(res, store, since),
+      })
     } catch (e) {
       if (res.headersSent) return res.destroy()
       if (!e.status) console.error('Request failed', e.code || e.name)

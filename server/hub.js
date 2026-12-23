@@ -2,12 +2,7 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { randomUUID } from 'node:crypto'
 import { requireThat } from './store.js'
 
-export function cursor(url, defaultValue = 0) {
-  const raw = url.searchParams.get('since') ?? String(defaultValue)
-  requireThat(/^\d+$/.test(raw) && Number.isSafeInteger(+raw), 400, 'Invalid cursor.')
-  return Number(raw)
-}
-
+import { cursor } from './routes.js'
 export function hub(server, store, redisUrl) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
   const instance = randomUUID(),

@@ -17,9 +17,9 @@ Next I would scale replay with regional hubs, a replicated event log and reconne
 | Time | Demonstrate | File to open |
 |---|---|---|
 | 0–3 min | Public URL in a fresh window. Watch runs, wickets, legal balls and strike. | `server/game.js`, `public/cricket.js` |
-| 3–6 min | Rewind, ask about an earlier ball, check the answer against the scorecard and jump to live. | `public/app.js`, `server/app.js` |
-| 6–9 min | Disable the network briefly. Explain the last accepted sequence and catch-up. | `server/hub.js` |
-| 9–12 min | Submit a pick, show locking, the graded result and the SQL key. | `server/store.js` |
+| 3–6 min | Rewind, ask about an earlier ball, check the answer against the scorecard and jump to live. | `public/app.js`, `server/routes.js` |
+| 6–9 min | Disable the network briefly. Explain the last accepted sequence and catch-up. | `edge/worker.js` or `server/hub.js` |
+| 9–12 min | Submit a pick, show locking, the graded result and the SQL key. | `server/match-store.js` |
 | 12–15 min | Demonstrate signup, a fan's 403 on simulation, rate limits and a blocked message. | `server/auth.js`, `test/contract.test.js` |
 | 15–18 min | Compare an answer with an unsupported question, then explain a provider timeout. | `server/ai.js`, `test/provider.test.js` |
 | 18–20 min | Show results from the actual host. Explain where a single process first saturates. | `scripts/load.js`, `ARCHITECTURE.md` |
