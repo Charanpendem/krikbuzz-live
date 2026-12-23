@@ -12,7 +12,6 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
-    "@fontsource/barlow-condensed": "5.3.1",
     "lucide-static": "1.95.0",
     "redis": "6.4.0",
     "web-push": "4.0.0",
