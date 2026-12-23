@@ -41,10 +41,10 @@ export function dialogs({api,session,toast}) {
       finally{button.disabled=false}
     }
   }
-  function ask(){
+  function ask(at){
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
-    const prompts=['Who is the top scorer?','How many sixes?','What is the run rate?','What happened last ball?']
-    open('Ask the match',`<p>Answers use recorded deliveries from the live game.</p>
+    const prompts=[at?'Who was leading?':'Who is the top scorer?','How many sixes?','What is the run rate?','What happened last ball?']
+    open(at?'Ask at this ball':'Ask the match',`<p>${at?'Replay · '+at.team+' at '+at.score.overs+' overs. Later balls are excluded.':'Answers use recorded deliveries from the live game.'}</p>
       <div class="examples">${prompts.map(q=>'<button>'+q+'</button>').join('')}</div>
       <form class="row" id="qa"><input id="question" maxlength="250" required aria-label="Question" placeholder="Ask about the match…">
       <button type="button" id="voice" class="plain" title="Speak a question" aria-label="Speak a question">${icon('mic')}</button><button aria-label="Ask" class="blue">${icon('send')}</button></form>
@@ -57,7 +57,7 @@ export function dialogs({api,session,toast}) {
       if(busy||!field.value.trim())return
       busy=true;error.textContent='';answer.textContent='Checking the scorecard…'
       try {
-        const data=await api('ask',{question:field.value.trim()})
+        const data=await api('ask',{question:field.value.trim(),atSeq:at?.seq})
         answer.innerHTML=esc(data.answer)+(data.seq?`<small>Verified through ball #${data.seq}</small>`:'')
       } catch(e){answer.textContent='';error.textContent=e.message}
       finally {busy=false}

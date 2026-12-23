@@ -95,6 +95,8 @@ export async function answer(question, history) {
   if (!last) return {answer:refusal}
   const q=question.toLowerCase().trim().replace(/[’']/g,'').replace(/\bwhos\b/g,'who is').replace(/[-\s]+/g,' ')
     .replace(/[?.!]+$/,'').replace(/^(please |can you |could you )/,'')
+    .replace(/^who (?:was|is) leading(?: the scoring)?$/, 'top scorer')
+    .replace(/^who was /,'who is ').replace(/^what was /,'what is ')
     .replace(/ (right now|now|in (the |this )?match|today|so far)$/,'')
   const intent=Object.keys(questions).find(k=>questions[k].test(q))
   if (!intent) return {answer:refusal}
@@ -125,9 +127,15 @@ export async function answer(question, history) {
     EXTRAS:`${c.extras} extras in this innings, all wides.`
   }
   if (!facts[intent]) return {answer:refusal}
-  const key=await choose('Select the recorded statistic answering the question, or REFUSE if none. Never infer data.',{question,facts},[...Object.keys(facts),'REFUSE'])
-  // Both the strict parser and the model have to agree for model attribution.
-  return {answer:facts[intent],seq,source:key===intent?'model':'local'}
+  // The model can link a fact to complementary recorded context. It cannot
+  // introduce any number, choose an unrelated stat, or access a later ball.
+  const related={TOP:'BOUNDARIES',SCORE:'RATE',RATE:'SCORE',WICKETS:'BEST',SIXES:'FOURS',
+    FOURS:'SIXES',BOUNDARIES:'TOP',BAT:'SCORE',BOWL:'WICKETS',LAST:'SCORE',TARGET:'SCORE',
+    OVERS:'SCORE',BEST:'WICKETS',EXTRAS:'SCORE'}
+  const extra=facts[related[intent]]
+  const key=await choose('Answer the question from these verified facts. Choose DIRECT for the primary answer alone, CONTEXT to add the related fact if useful, or REFUSE if unsupported.',
+    {question,primary:facts[intent],related:extra},['DIRECT','CONTEXT','REFUSE'])
+  return {answer:facts[intent]+(key==='CONTEXT'?' '+extra:''),seq,source:key && key!=='REFUSE'?'model':'local'}
 }
 
 export function highlights(history) {

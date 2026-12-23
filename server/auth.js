@@ -28,16 +28,19 @@ export async function auth(store) {
   const pass=process.env.ADMIN_PASSWORD
   if (admin || pass) {
     requireThat(admin && pass?.length>=16 && pass.length<=128,500,'Set both admin variables with a 16–128 character password.')
-    const record=one('SELECT role FROM users WHERE email=?',admin)
+    const record=one('SELECT role,id,hash FROM users WHERE email=?',admin)
     requireThat(!record || record.role==='admin',500,'Admin address belongs to an existing fan. Use a new address.')
+    if(record && record.hash!==await hashPassword(pass,record.hash.split(':')[0]))run('DELETE FROM sessions WHERE userId=?',record.id)
     run(`INSERT INTO users(name,email,hash,role) VALUES('Match admin',?,?,'admin')
       ON CONFLICT(email) DO UPDATE SET hash=excluded.hash WHERE users.role='admin'`,admin,await hashPassword(pass))
   }
+  // Rotating or removing the bootstrap account must also invalidate its access.
+  run("DELETE FROM sessions WHERE userId IN (SELECT id FROM users WHERE role='admin' AND email<>?)",admin||'')
   function user(req) {
     const token=/^Bearer ([A-Za-z0-9_-]{43})$/i.exec(req.headers.authorization||'')?.[1]
     const found=token && one(`SELECT u.id,u.email,u.name,u.role FROM sessions s JOIN users u ON u.id=s.userId
       WHERE s.digest=? AND s.expires>?`,digest(token),Date.now())
-    requireThat(found,401,'Sign in to continue.')
+    requireThat(found && (found.role!=='admin'||found.email===admin),401,'Sign in to continue.')
     return found
   }
   let pending=0
@@ -56,7 +59,7 @@ export async function auth(store) {
       const account=one('SELECT * FROM users WHERE email=?',email)
       if (!signup) {
         const hash=await hashPassword(password,account?.hash.split(':')[0])
-        requireThat(account && timingSafeEqual(Buffer.from(account.hash),Buffer.from(hash)),401,'Incorrect email or password.')
+        requireThat(account && (account.role!=='admin'||account.email===admin) && timingSafeEqual(Buffer.from(account.hash),Buffer.from(hash)),401,'Incorrect email or password.')
       }
       const {id,name,role}=account
       const token=randomBytes(32).toString('base64url')

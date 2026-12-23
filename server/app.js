@@ -160,7 +160,14 @@ export async function createApp({dir=process.env.DATA_DIR||'data',interval=2400,
       }
       if(post && route==='ask'){
         askLimit(ip)
-        const question=clean((await body(req)).question,250)
+        const data=await body(req)
+        const question=clean(data.question,250)
+        if (data.atSeq!==undefined) {
+          requireThat(Number.isSafeInteger(data.atSeq) && data.atSeq>0,400,'Invalid delivery.')
+          const row=store.one('SELECT round FROM balls WHERE seq=?',data.atSeq)
+          requireThat(row,404,'This delivery was not recorded.')
+          return send(await answer(question,store.history(row.round).filter(b=>b.seq<=data.atSeq)))
+        }
         return send(await answer(question,store.history()))
       }
       if(post && route==='simulate'){

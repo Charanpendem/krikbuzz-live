@@ -349,3 +349,7 @@ dialog::backdrop{background:#07152c88;backdrop-filter:blur(5px)}
   #prompt{font-size:.82rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.replayFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#atBall{background:white;flex:none}
+@media(min-width:1000px){.stadium{background-size:100% 113%;background-position:center 26%}}
+@media(max-width:570px){.replayFoot{align-items:start;flex-direction:column}.track{gap:1px}#atBall{width:100%}}

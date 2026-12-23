@@ -36,7 +36,8 @@ function session(data) {
 }
 const {account,ask,alerts}=dialogs({api,toast,session})
 $('auth').onclick=()=>account(user)
-$('ask').onclick=ask
+$('ask').onclick=()=>ask(rewound?.balls[rewound.index])
+$('atBall').onclick=()=>$('ask').click()
 $('alerts').onclick=()=>alerts(pushKey)
 
 const tabs=[['feed','radio','Live match','Live'],['scorecard','table','Scorecard','Scorecard'],['predict','target','','Predict'],['chat','messages-square','','Chat'],['leaderboard','trophy','Leaderboard','Ranks']]
@@ -51,7 +52,8 @@ for(const key of ['desktop','mobile']) {
     for (const id of ['feed','scorecard','leaderboard'])$(id).hidden=id!==page
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===tab))
     render()
-    $(tab).scrollIntoView({behavior:'smooth',block:'start'})
+    if(tab==='feed')window.scrollTo({top:0,behavior:'smooth'})
+    else $(tab).scrollIntoView({behavior:'smooth',block:'start'})
     if(tab==='chat')$('message').focus({preventScroll:true})
   }
 }
@@ -85,6 +87,7 @@ function rewind(index) {
 function jump() {
   rewound=null
   $('timeline').hidden=true
+  $('jump').textContent='Back to live'
   $('rewind').hidden=false
   status();render()
 }
@@ -179,7 +182,7 @@ function onEvent(m){
     if(last && m.seq!==last.seq+1){ws.close();return}
     if(last?.round!==m.round)balls=[]
     balls.push(m)
-    if(m.overEnd || m.inningsEnd)refreshPicks()
+    if((m.overEnd || m.inningsEnd) && Date.now()-m.createdAt<6000)refreshPicks()
     if(m.wicket && localStorage.getItem('foreground') && Notification.permission==='granted' && Date.now()-m.createdAt<5000) {
       navigator.serviceWorker?.ready.then(r=>r.showNotification('Wicket! '+m.team+' '+m.score.runs+'/'+m.score.wickets,{body:m.bowler+' bowls '+m.batter,icon:'/icon-192.png'})).catch(()=>{})
     }
@@ -226,6 +229,7 @@ async function connect() {
     ws=socket
     socket.onopen=()=>{
       connected=true;retry=600;lastActivity=Date.now();status();refreshPicks()
+      api('leaderboard').then(data=>{ranks=data.leaderboard;drawRanks(ranks,user,picks)}).catch(()=>{})
       api('chat').then(s=>s.chat.forEach(chatMessage)).catch(()=>{})
     }
     socket.onmessage=e=>{
