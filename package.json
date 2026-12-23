@@ -1,0 +1,25 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "description": "An always-live T20 match centre with gap-free replay",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server/index.js",
+    "dev": "node --env-file-if-exists=.env server/index.js",
+    "load": "node scripts/load.js",
+    "check": "node scripts/check.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "lucide-static": "1.95.0",
+    "redis": "6.4.0",
+    "web-push": "4.0.0",
+    "ws": "8.23.4"
+  },
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "private": true
+}
