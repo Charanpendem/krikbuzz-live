@@ -1,4 +1,4 @@
-const cacheName = 'krikbuzz-shell-v1'
+const cacheName = 'krikbuzz-shell-v3'
 const shell = [
   '/',
   '/index.html',

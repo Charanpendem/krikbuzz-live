@@ -57,27 +57,30 @@ export function drawBoard(balls, paused) {
     <div class="detail">CRR <b>${s.runRate.toFixed(2)}</b><i></i>${detail}${target && !b.matchEnd ? `<span class="rrr"><i></i>RRR <b>${(((target - s.runs) * 6) / left).toFixed(2)}</b></span>` : ''}</div>`
   $('figures').innerHTML = `<div><div class="eyebrow">${bat}Batting</div><div class="bats">
     ${players.map((p, i) => `<span>${p.name} <b>${p.runs}${i === 0 && !b.inningsEnd ? '<em>*</em>' : ''}</b> <small>(${p.balls})</small></span>`).join('')}</div></div>
-    <div><div class="eyebrow">${ballIcon}Bowling</div><div>${bowler} <b>${stats.wickets}–${stats.runs}</b> <small>(${overs(stats.balls)})</small></div></div>
+    <div><div class="eyebrow">${ballIcon}Bowling</div><div><span class="bowler">${bowler}</span> <b>${stats.wickets}–${stats.runs}</b> <small>(${overs(stats.balls)})</small></div></div>
     <div class="thisOver"><div class="eyebrow">This over</div><div class="chips">${part.slice(-9).map(chip).join('')}${Array.from({ length: 6 - part.filter((d) => d.legal).length }, () => '<span class="chip future"></span>').join('')}</div></div>`
   $('rewind').disabled = false
   $('arc').innerHTML = paused ? trajectory(b) : ''
 }
 function trajectory(b) {
   if (b.wicket || !b.legal) return ''
-  const end = [
-    [72, 92],
-    [87, 87],
-    [91, 79],
-    [80, 66],
-    [67, 64],
-    [56, 70],
-    [49, 81],
-    [53, 87],
+  // Position the bat and the eight shot directions in the 3:1 stadium artwork.
+  const [batX, batY] = [676, 238]
+  const [endX, endY] = [
+    [790, 267],
+    [888, 257],
+    [923, 238],
+    [806, 202],
+    [639, 198],
+    [510, 201],
+    [455, 236],
+    [483, 265],
   ][b.zone]
-  const r = { 0: 0.22, 1: 0.45, 2: 0.69, 3: 0.82, 4: 1, 6: 1.16 }[b.runs]
-  const x = 68 + (end[0] - 68) * r,
-    y = 73 + (end[1] - 73) * r
-  return `<svg viewBox="0 0 1000 280" preserveAspectRatio="none"><path d="M680 204 Q${(x + 68) * 5} ${b.runs === 6 ? 25 : 142} ${x * 10} ${y * 2.8}" fill="none" stroke="#d1ff63" stroke-width="3" stroke-dasharray="6 3"/><circle cx="${x * 10}" cy="${y * 2.8}" r="6" fill="white"/></svg>`
+  const distance = { 0: 0.22, 1: 0.45, 2: 0.69, 3: 0.82, 4: 1, 6: 1.16 }[b.runs]
+  const x = batX + (endX - batX) * distance
+  const y = batY + (endY - batY) * distance
+  const apex = b.runs === 6 ? 25 : 162
+  return `<svg viewBox="0 0 1000 333" preserveAspectRatio="none"><path d="M${batX} ${batY} Q${(x + batX) / 2} ${apex} ${x} ${y}" fill="none" stroke="#efff9c" stroke-width="3" stroke-dasharray="6 3"/><circle cx="${x}" cy="${y}" r="6" fill="white"/></svg>`
 }
 export function timeline(balls, index) {
   const b = balls[index]
@@ -95,12 +98,12 @@ export function timeline(balls, index) {
   balls.forEach((ball, i) => {
     ctx.globalAlpha = i > index ? 0.4 : 1
     ctx.fillStyle = ball.wicket
-      ? '#f03f58'
+      ? '#ff7895'
       : ball.runs === 6
-        ? '#7644df'
+        ? '#c39aff'
         : ball.runs === 4
-          ? '#1161fc'
-          : '#90aad3'
+          ? '#5cd9e6'
+          : '#928cab'
     const height = ball.wicket ? 60 : 10 + ball.runs * 8
     const w = Math.min(22, Math.max(2, width - 2))
     ctx.fillRect(12 + i * width - w / 2, 62 - height, w, height)

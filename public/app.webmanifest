@@ -4,8 +4,8 @@
   "description":"A live simulated T20 match centre with ball-by-ball replay",
   "start_url":"/",
   "display":"standalone",
-  "background_color":"#f5f7fb",
-  "theme_color":"#0b2148",
+  "background_color":"#000000",
+  "theme_color":"#000000",
   "icons":[
     {"src":"/icon-192.png","type":"image/png","sizes":"192x192"},
     {"src":"/icon-512.png","type":"image/png","sizes":"512x512"}
