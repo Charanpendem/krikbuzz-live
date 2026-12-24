@@ -50,3 +50,97 @@ For a longer rehearsal, change the final 10 to 100. Watch server CPU, memory, di
 8. Restart once before submission. Confirm the old sequence, account and predictions survive. Then run the public load command. Record the public date, URL, topology, sample and result separately. Keep provider and host alerts enabled.
 
 Real provider latency, production TLS and proxy behavior, OS push delivery, microphone input, offline reload on the target device and continuous uptime through 31 January have to be checked after deployment.
+
+
+## Live Deployment Verification — 24 December 2026
+
+### Deployment Environment
+
+- Application: Krikbuzz Live
+- Hosting: Cloudflare Workers
+- Database: SQLite-backed Durable Objects
+- Real-time communication: WebSockets
+- AI integration: Cloudflare Workers AI
+- Live URL: https://krikbuzz-live.charanpendem.workers.dev
+
+### Production WebSocket Performance
+
+The following results were recorded on 23 December 2026
+against the deployed application from a Windows machine.
+
+| Metric | Observed Result |
+|---|---|
+| Concurrent WebSocket clients | 60 |
+| Deliveries per client | 10 |
+| Expected messages | 600 |
+| Received messages | 600 |
+| Message delivery success | 100% |
+| Minimum latency | 142 ms |
+| P95 latency | 160 ms |
+| Maximum latency | 412 ms |
+| Maximum ball interval | 2,401 ms |
+| Replay and live ordering | Passed |
+
+All 600 messages arrived in order during this test.
+These measurements represent one test run and network environment.
+
+### AI Verification
+
+- Model-selected commentary observed for 6 out of 6 sampled balls.
+- Grounded score answer matched the stored delivery.
+- Measured answer response time was 984 ms.
+- Historical Match Rewind answers matched the selected score.
+- Local fallback remains available during model failures.
+
+### Functional Testing — 23–24 December 2026
+
+| Feature | Observed Result |
+|---|---|
+| Public access in Incognito | Passed |
+| Fan registration | Passed |
+| Live scoreboard | Passed |
+| Ball-by-ball commentary | Passed |
+| Over predictions | Passed |
+| Prediction scoring | Passed |
+| Leaderboard updates | Passed |
+| Fan chat across browser tabs | Passed |
+| Basic abuse moderation | Passed |
+| Historical score Q&A | Passed |
+| Match Rewind | Passed |
+| Automatic network recovery | Passed |
+
+### Prediction Scoring Verification
+
+| Predicted Runs | Actual Runs | Awarded Points |
+|---|---:|---:|
+| 6–10 | 9 | 10 |
+| 0–5 | 6 | 3 |
+| 6–10 | 0 | 3 |
+| Total | | 16 |
+
+The leaderboard correctly displayed 16 points across
+three completed predictions.
+
+### Network Recovery Testing
+
+The laptop's Wi-Fi connection was temporarily disabled
+during a live simulated match.
+
+After reconnecting Wi-Fi, the application automatically
+recovered and resumed live updates without requiring
+a manual page refresh.
+
+### Reproducible Load Test
+
+Run the following command from the project root.
+
+    node scripts/load.js https://krikbuzz-live.charanpendem.workers.dev 60 10
+
+### Known Limitations
+
+- Performance was measured with 60 concurrent clients.
+- Cloudflare Free plan usage limits apply.
+- AI response times depend on model availability.
+- Large-scale production traffic remains untested.
+- Continuous hosting availability through January 31
+  requires ongoing monitoring.
